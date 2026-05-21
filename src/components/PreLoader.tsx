@@ -1,25 +1,12 @@
 import { useEffect, useState } from "react";
 
-const SESSION_KEY = "sb_preloader_seen";
-
+/** Runs on every full page load / reload (same animation). Not shown on in-app route changes. */
 const PreLoader = () => {
-  const [show, setShow] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      return sessionStorage.getItem(SESSION_KEY) !== "1";
-    } catch {
-      return true;
-    }
-  });
+  const [show, setShow] = useState(true);
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
     if (!show) return;
-    try {
-      sessionStorage.setItem(SESSION_KEY, "1");
-    } catch {
-      /* noop */
-    }
     const fadeMs = 600;
     const reduced =
       typeof window !== "undefined" &&
@@ -33,10 +20,7 @@ const PreLoader = () => {
     const beginFade = () => {
       setFading(true);
       window.clearTimeout(unmountTimer);
-      unmountTimer = window.setTimeout(() => {
-        console.log("[PreLoader] dismissed");
-        setShow(false);
-      }, fadeMs);
+      unmountTimer = window.setTimeout(() => setShow(false), fadeMs);
     };
 
     const hardCapTimer = window.setTimeout(beginFade, Math.max(0, hardCap - fadeMs));
