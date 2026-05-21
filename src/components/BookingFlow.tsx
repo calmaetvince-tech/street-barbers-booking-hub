@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 type Location = { id: string; name: string; address: string; phone: string };
 type Service = { id: string; name: string; price: number; duration_minutes: number };
-type Barber = { id: string; name: string; location_id: string };
+type Barber = { id: string; name: string; location_id: string; instagram_handle?: string | null };
 type BlockedDate = { blocked_date: string; location_id: string | null; barber_id: string | null };
 type BlockedTimeSlot = { blocked_date: string; blocked_time: string; location_id: string | null; barber_id: string | null };
 type WorkingHour = { day_of_week: number; start_time: string; end_time: string; is_working: boolean };
@@ -470,7 +470,7 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
             )}
 
             {step === 2 && (
-              <motion.div key="barber" variants={slideVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.3 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <motion.div key="barber" variants={slideVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.3 }} className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* "Any barber" — first available */}
                 {barbers.length > 0 && (
                   <button
@@ -527,6 +527,11 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
                         <h3 className="text-foreground" style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 700, fontSize: "18px", lineHeight: 1.2 }}>
                           {b.name}
                         </h3>
+                        {b.instagram_handle && (
+                          <p className="mt-1 text-muted-foreground font-body" style={{ fontSize: "11px" }}>
+                            @{b.instagram_handle}
+                          </p>
+                        )}
                       </div>
                     </button>
                   );
