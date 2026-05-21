@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { formatBookingTimeDisplay } from "@/lib/utils";
 import { LogOut, Plus, Pencil, Trash2 } from "lucide-react";
 import RevenueCards from "@/components/admin/RevenueCards";
 import BlockedDatesManager from "@/components/admin/BlockedDatesManager";
@@ -420,7 +421,7 @@ const AdminDashboard = () => {
                       </div>
                       <div>
                         <p className="text-muted-foreground">Time</p>
-                        <p className="text-foreground font-medium font-mono">{b.booking_time.slice(0, 5)}</p>
+                        <p className="text-foreground font-medium font-mono text-sm">{formatBookingTimeDisplay(b.booking_time)}</p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Service</p>
@@ -492,7 +493,7 @@ const AdminDashboard = () => {
                           />
                         </TableCell>
                         <TableCell className="whitespace-nowrap">{b.booking_date}</TableCell>
-                        <TableCell>{b.booking_time}</TableCell>
+                        <TableCell className="font-mono text-sm whitespace-nowrap">{formatBookingTimeDisplay(b.booking_time)}</TableCell>
                         <TableCell className="font-medium">{b.customer_name}</TableCell>
                         <TableCell>{b.customer_phone}</TableCell>
                         <TableCell>{getName(services, b.service_id)}</TableCell>
