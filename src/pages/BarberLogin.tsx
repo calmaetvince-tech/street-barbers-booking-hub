@@ -24,6 +24,20 @@ const BarberLogin = () => {
       return;
     }
 
+    const { data: adminRole } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    if (adminRole) {
+      toast.success("Welcome back!");
+      navigate("/admin");
+      setLoading(false);
+      return;
+    }
+
     // Confirm this auth user is linked to a barber record
     const { data: barberRecord } = await supabase
       .from("barbers")

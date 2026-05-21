@@ -47,7 +47,7 @@ const AdminLogin = () => {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="font-display text-3xl tracking-wider">STREET BARBERS</CardTitle>
-          <p className="text-muted-foreground text-sm">Admin Dashboard</p>
+          <p className="text-muted-foreground text-sm">Owner Dashboard</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">

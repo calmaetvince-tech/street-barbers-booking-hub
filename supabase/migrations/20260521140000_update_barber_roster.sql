@@ -8,7 +8,7 @@ COMMENT ON COLUMN public.barbers.instagram_handle IS
 
 -- Street Barbers Center (4 barbers)
 UPDATE public.barbers SET
-  name = 'Gio',
+  name = 'Giohan',
   instagram_handle = 'giohannn'
 WHERE id = '25b768e8-e21a-4b73-aefe-ab7180ac03f5';
 
