@@ -13,6 +13,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { formatBookingTimeDisplay } from "@/lib/utils";
+import { getOwnerBarber, splitBookingsByOwner } from "@/lib/owner";
+import OwnerTeamScopeToggle, { type BookingScope } from "@/components/admin/OwnerTeamScopeToggle";
 import { LogOut, Plus, Pencil, Trash2 } from "lucide-react";
 import RevenueCards from "@/components/admin/RevenueCards";
 import BlockedDatesManager from "@/components/admin/BlockedDatesManager";
@@ -46,7 +48,7 @@ type Booking = {
 };
 
 type Location = { id: string; name: string };
-type Barber = { id: string; name: string; location_id: string };
+type Barber = { id: string; name: string; location_id: string; instagram_handle?: string | null };
 type Service = { id: string; name: string; price: number; duration_minutes: number };
 type BlockedDate = { id: string; blocked_date: string; location_id: string | null; barber_id: string | null; reason: string | null };
 type BlockedTimeSlot = { id: string; blocked_date: string; blocked_time: string; location_id: string | null; barber_id: string | null; reason: string | null };
@@ -69,6 +71,7 @@ const AdminDashboard = () => {
   const [filterDate, setFilterDate] = useState("");
   const [filterLocation, setFilterLocation] = useState("all");
   const [filterBarber, setFilterBarber] = useState("all");
+  const [bookingScope, setBookingScope] = useState<BookingScope>("owner");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
@@ -118,15 +121,23 @@ const AdminDashboard = () => {
   };
 
   const today = format(new Date(), "yyyy-MM-dd");
+  const ownerBarber = useMemo(() => getOwnerBarber(barbers), [barbers]);
 
   const filtered = useMemo(() => {
     return bookings.filter((b) => {
       if (filterDate && b.booking_date !== filterDate) return false;
       if (filterLocation !== "all" && b.location_id !== filterLocation) return false;
+      if (bookingScope === "owner" && ownerBarber && b.barber_id !== ownerBarber.id) return false;
+      if (bookingScope === "team" && ownerBarber && b.barber_id === ownerBarber.id) return false;
       if (filterBarber !== "all" && b.barber_id !== filterBarber) return false;
       return true;
     });
-  }, [bookings, filterDate, filterLocation, filterBarber]);
+  }, [bookings, filterDate, filterLocation, filterBarber, bookingScope, ownerBarber]);
+
+  const { ownerBookings: scopedOwner, teamBookings: scopedTeam } = useMemo(
+    () => splitBookingsByOwner(filtered, ownerBarber?.id),
+    [filtered, ownerBarber?.id],
+  );
 
   const getName = (list: { id: string; name: string }[], id: string) =>
     list.find((i) => i.id === id)?.name || "—";
@@ -257,7 +268,7 @@ const AdminDashboard = () => {
       <header className="border-b border-border px-4 md:px-8 py-4 flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl md:text-3xl tracking-wider">STREET BARBERS</h1>
-          <p className="text-muted-foreground text-xs font-body">Control Panel</p>
+          <p className="text-muted-foreground text-xs font-body">Owner Dashboard</p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -303,6 +314,19 @@ const AdminDashboard = () => {
 
           {/* Bookings Tab */}
           <TabsContent value="bookings" className="space-y-4">
+            {ownerBarber && (
+              <OwnerTeamScopeToggle
+                scope={bookingScope}
+                onScopeChange={(scope) => {
+                  setBookingScope(scope);
+                  setFilterBarber("all");
+                  clearSelection();
+                }}
+                ownerName={ownerBarber.name}
+                ownerCount={scopedOwner.length}
+                teamCount={scopedTeam.length}
+              />
+            )}
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3">
               <Input
                 type="date"
@@ -317,11 +341,19 @@ const AdminDashboard = () => {
                   {locations.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Select value={filterBarber} onValueChange={setFilterBarber}>
+              <Select
+                value={filterBarber}
+                onValueChange={setFilterBarber}
+                disabled={bookingScope === "owner"}
+              >
                 <SelectTrigger className="sm:w-[180px]"><SelectValue placeholder="All Barbers" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Barbers</SelectItem>
-                  {barbers.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                  <SelectItem value="all">All in view</SelectItem>
+                  {(bookingScope === "team" ? barbers.filter((b) => b.id !== ownerBarber?.id) : barbers).map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.name}{b.id === ownerBarber?.id ? " (Owner)" : ""}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <div className="col-span-2 sm:col-span-1 flex items-center gap-2 sm:ml-auto">
@@ -433,7 +465,12 @@ const AdminDashboard = () => {
                       </div>
                       <div>
                         <p className="text-muted-foreground">Barber</p>
-                        <p className="text-foreground truncate">{getName(barbers, b.barber_id)}</p>
+                        <p className="text-foreground truncate">
+                          {getName(barbers, b.barber_id)}
+                          {b.barber_id === ownerBarber?.id && (
+                            <span className="text-muted-foreground text-[10px] ml-1">(Owner)</span>
+                          )}
+                        </p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Location</p>
@@ -498,7 +535,12 @@ const AdminDashboard = () => {
                         <TableCell>{b.customer_phone}</TableCell>
                         <TableCell>{getName(services, b.service_id)}</TableCell>
                         <TableCell>{b.price_at_booking != null ? `€${b.price_at_booking}` : "—"}</TableCell>
-                        <TableCell>{getName(barbers, b.barber_id)}</TableCell>
+                        <TableCell>
+                          {getName(barbers, b.barber_id)}
+                          {b.barber_id === ownerBarber?.id && (
+                            <Badge variant="outline" className="ml-2 text-[10px] py-0">Owner</Badge>
+                          )}
+                        </TableCell>
                         <TableCell>{getName(locations, b.location_id)}</TableCell>
                         <TableCell>
                           <Select value={b.status} onValueChange={(v) => updateStatus(b.id, v)}>

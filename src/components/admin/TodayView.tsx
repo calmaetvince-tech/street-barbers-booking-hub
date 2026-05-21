@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format, addDays } from "date-fns";
 import { Phone, Clock, User, Scissors } from "lucide-react";
+import { formatBookingTimeDisplay } from "@/lib/utils";
+import { getOwnerBarber, getTeamBarbers, splitBookingsByOwner } from "@/lib/owner";
 
 type Booking = {
   id: string;
@@ -18,7 +20,7 @@ type Booking = {
   price_at_booking: number | null;
 };
 
-type Barber = { id: string; name: string; location_id: string };
+type Barber = { id: string; name: string; location_id: string; instagram_handle?: string | null };
 type Service = { id: string; name: string };
 type Location = { id: string; name: string };
 
@@ -38,13 +40,105 @@ interface Props {
   locations: Location[];
 }
 
+const BookingCard = ({
+  b,
+  filter,
+  getName,
+  services,
+}: {
+  b: Booking;
+  filter: Filter;
+  getName: <T extends { id: string; name: string }>(list: T[], id: string) => string;
+  services: Service[];
+}) => (
+  <div className="rounded-md border border-border/50 p-3 hover:bg-muted/30 transition-colors">
+    <div className="flex items-start justify-between gap-2 mb-2">
+      <div className="flex items-center gap-2 font-mono text-base font-semibold">
+        <Clock className="w-4 h-4 text-muted-foreground" />
+        {formatBookingTimeDisplay(b.booking_time)}
+        {filter === "all" && (
+          <span className="text-xs text-muted-foreground font-body font-normal ml-1">
+            · {b.booking_date}
+          </span>
+        )}
+      </div>
+      <Badge className={`${statusColors[b.status] || ""} text-xs`}>{b.status}</Badge>
+    </div>
+    <div className="space-y-1 text-sm">
+      <div className="flex items-center gap-2">
+        <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+        <span className="font-medium truncate">{b.customer_name}</span>
+      </div>
+      <a
+        href={`tel:${b.customer_phone}`}
+        className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <Phone className="w-3.5 h-3.5 shrink-0" />
+        <span className="truncate">{b.customer_phone}</span>
+      </a>
+      <div className="flex items-center gap-2 text-muted-foreground">
+        <Scissors className="w-3.5 h-3.5 shrink-0" />
+        <span className="truncate">{getName(services, b.service_id)}</span>
+        {b.price_at_booking != null && (
+          <span className="ml-auto text-foreground font-medium">€{b.price_at_booking}</span>
+        )}
+      </div>
+    </div>
+  </div>
+);
+
+const BarberColumn = ({
+  title,
+  subtitle,
+  bookings: list,
+  filter,
+  getName,
+  services,
+  locations,
+  highlight,
+}: {
+  title: string;
+  subtitle?: string;
+  bookings: Booking[];
+  filter: Filter;
+  getName: <T extends { id: string; name: string }>(list: T[], id: string) => string;
+  services: Service[];
+  locations: Location[];
+  highlight?: boolean;
+}) => (
+  <Card className={highlight ? "ring-1 ring-foreground/25" : ""}>
+    <CardContent className="p-4 space-y-3">
+      <div className="flex items-center justify-between border-b border-border pb-2">
+        <div>
+          <h3 className="font-display text-lg tracking-wide">{title}</h3>
+          {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+        </div>
+        <Badge variant="outline" className="text-xs">
+          {list.length} booking{list.length !== 1 ? "s" : ""}
+        </Badge>
+      </div>
+      {list.length === 0 ? (
+        <p className="text-sm text-muted-foreground text-center py-6">No bookings</p>
+      ) : (
+        <div className="space-y-2">
+          {list.map((b) => (
+            <BookingCard key={b.id} b={b} filter={filter} getName={getName} services={services} />
+          ))}
+        </div>
+      )}
+    </CardContent>
+  </Card>
+);
+
 const TodayView = ({ bookings, barbers, services, locations }: Props) => {
   const [filter, setFilter] = useState<Filter>("today");
 
   const today = format(new Date(), "yyyy-MM-dd");
   const tomorrow = format(addDays(new Date(), 1), "yyyy-MM-dd");
+  const ownerBarber = useMemo(() => getOwnerBarber(barbers), [barbers]);
+  const teamBarbers = useMemo(() => getTeamBarbers(barbers), [barbers]);
 
-  const filtered = useMemo(() => {
+  const dateFiltered = useMemo(() => {
     return bookings
       .filter((b) => b.status !== "cancelled")
       .filter((b) => {
@@ -58,20 +152,19 @@ const TodayView = ({ bookings, barbers, services, locations }: Props) => {
       });
   }, [bookings, filter, today, tomorrow]);
 
-  const grouped = useMemo(() => {
-    const map = new Map<string, Booking[]>();
-    barbers.forEach((b) => map.set(b.id, []));
-    filtered.forEach((b) => {
-      if (!map.has(b.barber_id)) map.set(b.barber_id, []);
-      map.get(b.barber_id)!.push(b);
-    });
-    return Array.from(map.entries())
-      .filter(([, list]) => list.length > 0)
-      .map(([barberId, list]) => ({
-        barber: barbers.find((b) => b.id === barberId),
-        bookings: list,
-      }));
-  }, [filtered, barbers]);
+  const { ownerBookings, teamBookings } = useMemo(
+    () => splitBookingsByOwner(dateFiltered, ownerBarber?.id),
+    [dateFiltered, ownerBarber?.id],
+  );
+
+  const teamGrouped = useMemo(() => {
+    return teamBarbers
+      .map((barber) => ({
+        barber,
+        bookings: teamBookings.filter((b) => b.barber_id === barber.id),
+      }))
+      .filter(({ bookings: list }) => list.length > 0);
+  }, [teamBarbers, teamBookings]);
 
   const getName = <T extends { id: string; name: string }>(list: T[], id: string) =>
     list.find((i) => i.id === id)?.name || "—";
@@ -81,12 +174,16 @@ const TodayView = ({ bookings, barbers, services, locations }: Props) => {
     filter === "tomorrow" ? format(addDays(new Date(), 1), "EEEE, MMM d") :
     "All upcoming";
 
+  const totalCount = dateFiltered.length;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl tracking-wider">TODAY'S SCHEDULE</h2>
-          <p className="text-muted-foreground text-xs">{filterLabel} · {filtered.length} booking{filtered.length !== 1 ? "s" : ""}</p>
+          <h2 className="font-display text-xl tracking-wider">TODAY&apos;S SCHEDULE</h2>
+          <p className="text-muted-foreground text-xs">
+            {filterLabel} · {totalCount} booking{totalCount !== 1 ? "s" : ""}
+          </p>
         </div>
         <div className="flex gap-1 bg-muted/30 p-1 rounded-md">
           {(["today", "tomorrow", "all"] as Filter[]).map((f) => (
@@ -103,70 +200,65 @@ const TodayView = ({ bookings, barbers, services, locations }: Props) => {
         </div>
       </div>
 
-      {grouped.length === 0 ? (
+      {totalCount === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground text-sm">
             No bookings for {filter === "all" ? "any date" : filter}.
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {grouped.map(({ barber, bookings: list }) => (
-            <Card key={barber?.id}>
-              <CardContent className="p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-border pb-2">
-                  <div>
-                    <h3 className="font-display text-lg tracking-wide">{barber?.name || "Unknown"}</h3>
-                    <p className="text-xs text-muted-foreground">{getName(locations, barber?.location_id || "")}</p>
-                  </div>
-                  <Badge variant="outline" className="text-xs">{list.length} booking{list.length !== 1 ? "s" : ""}</Badge>
-                </div>
+        <div className="space-y-8">
+          {ownerBarber && (
+            <section className="space-y-3">
+              <p className="font-body text-[10px] uppercase tracking-[0.35em] text-muted-foreground">
+                Owner — personal chair
+              </p>
+              <div className="max-w-xl">
+                <BarberColumn
+                  title={ownerBarber.name}
+                  subtitle={`@${ownerBarber.instagram_handle} · ${getName(locations, ownerBarber.location_id)}`}
+                  bookings={ownerBookings}
+                  filter={filter}
+                  getName={getName}
+                  services={services}
+                  locations={locations}
+                  highlight
+                />
+              </div>
+            </section>
+          )}
 
-                <div className="space-y-2">
-                  {list.map((b) => (
-                    <div
-                      key={b.id}
-                      className="rounded-md border border-border/50 p-3 hover:bg-muted/30 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <div className="flex items-center gap-2 font-mono text-base font-semibold">
-                          <Clock className="w-4 h-4 text-muted-foreground" />
-                          {b.booking_time.slice(0, 5)}
-                          {filter === "all" && (
-                            <span className="text-xs text-muted-foreground font-body font-normal ml-1">
-                              · {b.booking_date}
-                            </span>
-                          )}
-                        </div>
-                        <Badge className={`${statusColors[b.status] || ""} text-xs`}>{b.status}</Badge>
-                      </div>
-
-                      <div className="space-y-1 text-sm">
-                        <div className="flex items-center gap-2">
-                          <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                          <span className="font-medium truncate">{b.customer_name}</span>
-                        </div>
-                        <a
-                          href={`tel:${b.customer_phone}`}
-                          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <Phone className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">{b.customer_phone}</span>
-                        </a>
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Scissors className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">{getName(services, b.service_id)}</span>
-                          {b.price_at_booking != null && (
-                            <span className="ml-auto text-foreground font-medium">€{b.price_at_booking}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          <section className="space-y-3">
+            <p className="font-body text-[10px] uppercase tracking-[0.35em] text-muted-foreground">
+              Team — other barbers
+            </p>
+            {teamGrouped.length === 0 ? (
+              <Card>
+                <CardContent className="py-8 text-center text-muted-foreground text-sm">
+                  No team bookings for {filter === "all" ? "any date" : filter}.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {teamGrouped.map(({ barber, bookings: list }) => (
+                  <BarberColumn
+                    key={barber.id}
+                    title={barber.name}
+                    subtitle={
+                      barber.instagram_handle
+                        ? `@${barber.instagram_handle} · ${getName(locations, barber.location_id)}`
+                        : getName(locations, barber.location_id)
+                    }
+                    bookings={list}
+                    filter={filter}
+                    getName={getName}
+                    services={services}
+                    locations={locations}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       )}
     </div>

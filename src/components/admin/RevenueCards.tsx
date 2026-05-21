@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { DollarSign, TrendingUp, Calendar, Users } from "lucide-react";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
+import { getOwnerBarber, getTeamBarbers, splitBookingsByOwner } from "@/lib/owner";
 
 type Booking = {
   id: string;
@@ -13,7 +15,7 @@ type Booking = {
 };
 
 type Location = { id: string; name: string };
-type Barber = { id: string; name: string };
+type Barber = { id: string; name: string; instagram_handle?: string | null };
 type Service = { id: string; name: string };
 
 interface RevenueCardsProps {
@@ -64,11 +66,28 @@ const RevenueCards = ({ bookings, locations, barbers, services }: RevenueCardsPr
     revenue: calcRevenue(revenueBookings.filter((b) => b.location_id === loc.id)),
   }));
 
-  // Revenue by barber
-  const revenueByBarber = barbers.map((bar) => ({
-    name: bar.name,
-    revenue: calcRevenue(revenueBookings.filter((b) => b.barber_id === bar.id)),
-  }));
+  const ownerBarber = useMemo(() => getOwnerBarber(barbers), [barbers]);
+  const teamBarbers = useMemo(() => getTeamBarbers(barbers), [barbers]);
+
+  const { ownerBookings, teamBookings } = useMemo(
+    () => splitBookingsByOwner(revenueBookings, ownerBarber?.id),
+    [revenueBookings, ownerBarber?.id],
+  );
+
+  const ownerRevenue = calcRevenue(ownerBookings);
+  const teamRevenue = calcRevenue(teamBookings);
+
+  const revenueByBarber: { name: string; revenue: number; isOwner: boolean }[] = useMemo(() => {
+    const ownerRow = ownerBarber
+      ? [{ name: `${ownerBarber.name} (Owner)`, revenue: ownerRevenue, isOwner: true }]
+      : [];
+    const teamRows = teamBarbers.map((bar) => ({
+      name: bar.name,
+      revenue: calcRevenue(teamBookings.filter((b) => b.barber_id === bar.id)),
+      isOwner: false,
+    }));
+    return [...ownerRow, ...teamRows];
+  }, [ownerBarber, ownerRevenue, teamBarbers, teamBookings]);
 
   return (
     <div className="space-y-4">
@@ -102,11 +121,20 @@ const RevenueCards = ({ bookings, locations, barbers, services }: RevenueCardsPr
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-3 font-body">Revenue by Barber</p>
+          <CardContent className="p-4 space-y-4">
+            <p className="text-xs text-muted-foreground font-body">Revenue split</p>
+            <div className="flex justify-between text-sm font-body py-1 border-b border-border/50 pb-2">
+              <span className="text-foreground font-medium">{ownerBarber?.name ?? "Owner"} (personal)</span>
+              <span className="text-foreground font-semibold">€{ownerRevenue.toFixed(0)}</span>
+            </div>
+            <div className="flex justify-between text-sm font-body py-1 border-b border-border/50 pb-3">
+              <span className="text-muted-foreground">Team (all other barbers)</span>
+              <span className="text-foreground font-semibold">€{teamRevenue.toFixed(0)}</span>
+            </div>
+            <p className="text-xs text-muted-foreground font-body pt-1">By barber</p>
             {revenueByBarber.map((r) => (
               <div key={r.name} className="flex justify-between text-sm font-body py-1">
-                <span className="text-foreground">{r.name}</span>
+                <span className={r.isOwner ? "text-foreground font-medium" : "text-foreground"}>{r.name}</span>
                 <span className="text-foreground font-semibold">€{r.revenue.toFixed(0)}</span>
               </div>
             ))}

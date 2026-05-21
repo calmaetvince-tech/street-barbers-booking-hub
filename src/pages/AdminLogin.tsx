@@ -48,12 +48,13 @@ const AdminLogin = () => {
         <CardHeader className="text-center">
           <CardTitle className="font-display text-3xl tracking-wider">STREET BARBERS</CardTitle>
           <p className="text-muted-foreground text-sm">Owner Dashboard</p>
+          <p className="text-muted-foreground text-xs mt-1">Owner: giohan@gmail.com</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <Input
               type="email"
-              placeholder="Email"
+              placeholder="giohan@gmail.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

@@ -62,12 +62,15 @@ const BarberLogin = () => {
         <CardHeader className="text-center">
           <CardTitle className="font-display text-3xl tracking-wider">STREET BARBERS</CardTitle>
           <p className="text-muted-foreground text-sm">Barber Panel</p>
+          <p className="text-muted-foreground text-xs mt-1">
+            Sign in with your name @gmail.com (e.g. kyriakos@gmail.com)
+          </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <Input
               type="email"
-              placeholder="Email"
+              placeholder="name@gmail.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
