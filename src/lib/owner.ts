@@ -9,7 +9,9 @@ export type BarberRef = {
 };
 
 export const getOwnerBarber = (barbers: BarberRef[]) =>
-  barbers.find((b) => b.instagram_handle === OWNER_INSTAGRAM_HANDLE) ?? null;
+  barbers.find((b) => b.instagram_handle === OWNER_INSTAGRAM_HANDLE) ??
+  barbers.find((b) => b.name.trim().toLowerCase() === "giohan") ??
+  null;
 
 export const getTeamBarbers = (barbers: BarberRef[]) => {
   const owner = getOwnerBarber(barbers);

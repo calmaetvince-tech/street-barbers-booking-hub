@@ -68,7 +68,7 @@ const AdminDashboard = () => {
   const [services, setServices] = useState<Service[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
   const [blockedTimeSlots, setBlockedTimeSlots] = useState<BlockedTimeSlot[]>([]);
-  const [filterDate, setFilterDate] = useState("");
+  const [filterDate, setFilterDate] = useState(format(new Date(), "yyyy-MM-dd"));
   const [filterLocation, setFilterLocation] = useState("all");
   const [filterBarber, setFilterBarber] = useState("all");
   const [bookingScope, setBookingScope] = useState<BookingScope>("owner");
@@ -123,21 +123,25 @@ const AdminDashboard = () => {
   const today = format(new Date(), "yyyy-MM-dd");
   const ownerBarber = useMemo(() => getOwnerBarber(barbers), [barbers]);
 
-  const filtered = useMemo(() => {
+  const baseFiltered = useMemo(() => {
     return bookings.filter((b) => {
       if (filterDate && b.booking_date !== filterDate) return false;
       if (filterLocation !== "all" && b.location_id !== filterLocation) return false;
-      if (bookingScope === "owner" && ownerBarber && b.barber_id !== ownerBarber.id) return false;
-      if (bookingScope === "team" && ownerBarber && b.barber_id === ownerBarber.id) return false;
       if (filterBarber !== "all" && b.barber_id !== filterBarber) return false;
       return true;
     });
-  }, [bookings, filterDate, filterLocation, filterBarber, bookingScope, ownerBarber]);
+  }, [bookings, filterDate, filterLocation, filterBarber]);
 
   const { ownerBookings: scopedOwner, teamBookings: scopedTeam } = useMemo(
-    () => splitBookingsByOwner(filtered, ownerBarber?.id),
-    [filtered, ownerBarber?.id],
+    () => splitBookingsByOwner(baseFiltered, ownerBarber?.id),
+    [baseFiltered, ownerBarber?.id],
   );
+
+  const filtered = useMemo(() => {
+    if (bookingScope === "owner" && ownerBarber) return scopedOwner;
+    if (bookingScope === "team" && ownerBarber) return scopedTeam;
+    return baseFiltered;
+  }, [bookingScope, ownerBarber, scopedOwner, scopedTeam, baseFiltered]);
 
   const getName = (list: { id: string; name: string }[], id: string) =>
     list.find((i) => i.id === id)?.name || "—";
