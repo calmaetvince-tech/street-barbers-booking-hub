@@ -65,16 +65,17 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
   const [assignedBarber, setAssignedBarber] = useState<Barber | null>(null);
 
   // Cache static data with long staleTime
-  const { data: locations = [] } = useQuery<Location[]>({
+  const { data: locations = [], isPending: locationsLoading } = useQuery<Location[]>({
     queryKey: ["locations"],
     queryFn: async () => {
-      const { data } = await supabase.from("locations").select("*");
+      const { data, error } = await supabase.from("locations").select("*");
+      if (error) throw error;
       return data || [];
     },
     staleTime: 10 * 60 * 1000, // 10 min
   });
 
-  const { data: services = [] } = useQuery<Service[]>({
+  const { data: services = [], isPending: servicesLoading } = useQuery<Service[]>({
     queryKey: ["services"],
     queryFn: async () => {
       const { data } = await supabase.from("services").select("*");
@@ -446,6 +447,16 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
           <AnimatePresence mode="wait">
             {step === 0 && (
               <motion.div key="loc" variants={slideVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.3 }} className="grid sm:grid-cols-2 gap-4">
+                {locationsLoading && (
+                  <div className="col-span-2 flex items-center justify-center gap-2 py-12 text-muted-foreground font-body text-sm">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Loading locations…
+                  </div>
+                )}
+                {!locationsLoading && locations.length === 0 && (
+                  <p className="col-span-2 text-center text-muted-foreground font-body text-sm py-12">
+                    Booking is temporarily unavailable. Please refresh the page.
+                  </p>
+                )}
                 {locations.map((loc) => (
                   <button key={loc.id} onClick={() => { setSelectedLocation(loc); setStep(1); }} className="bg-background border border-border p-6 text-left hover:border-foreground/30 transition-all group">
                     <MapPin className="w-5 h-5 text-foreground mb-3" />
@@ -459,6 +470,11 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
 
             {step === 1 && (
               <motion.div key="svc" variants={slideVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.3 }} className="grid sm:grid-cols-3 gap-4">
+                {servicesLoading && (
+                  <div className="col-span-3 flex items-center justify-center gap-2 py-12 text-muted-foreground font-body text-sm">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Loading services…
+                  </div>
+                )}
                 {services.map((svc) => (
                   <button key={svc.id} onClick={() => { setSelectedService(svc); setStep(2); }} className="bg-background border border-border p-6 text-center hover:border-foreground/30 transition-all">
                     <h3 className="font-display text-xl tracking-wider text-foreground">{svc.name}</h3>

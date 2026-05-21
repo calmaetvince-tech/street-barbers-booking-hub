@@ -8,41 +8,57 @@ export const useAdminAuth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const checkAdmin = async (userId: string) => {
-      const { data } = await supabase
+    let mounted = true;
+
+    const verifySession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+
+      if (!mounted) return;
+
+      if (!session?.user) {
+        setIsAdmin(false);
+        setLoading(false);
+        navigate("/admin/login");
+        return;
+      }
+
+      const { data, error } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", userId)
+        .eq("user_id", session.user.id)
         .eq("role", "admin");
-      
-      if (data && data.length > 0) {
+
+      if (!mounted) return;
+
+      if (!error && (data?.length ?? 0) > 0) {
         setIsAdmin(true);
       } else {
+        setIsAdmin(false);
         navigate("/admin/login");
       }
       setLoading(false);
     };
 
+    verifySession();
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
-        checkAdmin(session.user.id);
-      } else {
+      if (!mounted) return;
+      if (event === "SIGNED_OUT" || !session?.user) {
         setIsAdmin(false);
         setLoading(false);
         navigate("/admin/login");
+        return;
+      }
+      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
+        setLoading(true);
+        verifySession();
       }
     });
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        checkAdmin(session.user.id);
-      } else {
-        setLoading(false);
-        navigate("/admin/login");
-      }
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, [navigate]);
 
   const signOut = async () => {

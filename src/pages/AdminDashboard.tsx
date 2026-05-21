@@ -68,10 +68,17 @@ const AdminDashboard = () => {
   const [services, setServices] = useState<Service[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
   const [blockedTimeSlots, setBlockedTimeSlots] = useState<BlockedTimeSlot[]>([]);
-  const [filterDate, setFilterDate] = useState(format(new Date(), "yyyy-MM-dd"));
+  const [filterDate, setFilterDate] = useState("");
   const [filterLocation, setFilterLocation] = useState("all");
   const [filterBarber, setFilterBarber] = useState("all");
-  const [bookingScope, setBookingScope] = useState<BookingScope>("owner");
+  const [bookingScope, setBookingScope] = useState<BookingScope>("all");
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      return sessionStorage.getItem("sb_admin_tab") || "today";
+    } catch {
+      return "today";
+    }
+  });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
@@ -88,7 +95,7 @@ const AdminDashboard = () => {
   });
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdmin || authLoading) return;
     fetchAll();
 
     const channel = supabase
@@ -261,11 +268,9 @@ const AdminDashboard = () => {
     ? barbers.filter((b) => b.location_id === form.location_id)
     : barbers;
 
-  if (authLoading) {
+  if (authLoading || !isAdmin) {
     return <div className="min-h-screen bg-background flex items-center justify-center text-foreground">Loading...</div>;
   }
-
-  if (!isAdmin) return null;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -293,7 +298,18 @@ const AdminDashboard = () => {
       </header>
 
       <main className="p-3 sm:p-4 md:p-8 max-w-7xl mx-auto space-y-6">
-        <Tabs defaultValue="today" className="space-y-6">
+        <Tabs
+          value={activeTab}
+          onValueChange={(tab) => {
+            setActiveTab(tab);
+            try {
+              sessionStorage.setItem("sb_admin_tab", tab);
+            } catch {
+              /* noop */
+            }
+          }}
+          className="space-y-6"
+        >
           <div className="-mx-3 sm:mx-0 overflow-x-auto pb-1">
             <TabsList className="flex w-max sm:w-auto sm:flex-wrap px-3 sm:px-0">
               <TabsTrigger value="today">Today</TabsTrigger>
