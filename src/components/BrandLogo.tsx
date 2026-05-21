@@ -1,16 +1,16 @@
-import logoEvolution from "@/assets/evolution.png";
+import logoMonogram from "@/assets/logo-monogram.png";
 
 type BrandLogoProps = {
   className?: string;
   alt?: string;
 };
 
-/** Street Barbers evolution mark (ape → barber chair). */
+/** Street Barbers SB monogram. */
 const BrandLogo = ({
-  className = "h-9 w-auto max-w-[160px] object-contain object-left",
+  className = "h-9 w-9 object-contain object-left",
   alt = "Street Barbers",
 }: BrandLogoProps) => (
-  <img src={logoEvolution} alt={alt} className={className} width={320} height={80} decoding="async" />
+  <img src={logoMonogram} alt={alt} className={className} width={36} height={36} decoding="async" />
 );
 
 export default BrandLogo;

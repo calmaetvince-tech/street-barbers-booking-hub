@@ -56,17 +56,20 @@ const PreLoader = () => {
     >
       <style>{`
         @keyframes sb_logo_in {
-          0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+          0% { opacity: 0; transform: translateY(6px) scale(0.96); }
           100% { opacity: 1; transform: translateY(0) scale(1); }
         }
         @keyframes sb_word_in {
           0% { opacity: 0; letter-spacing: 0.6em; transform: translateY(4px); }
           100% { opacity: 1; letter-spacing: 0.4em; transform: translateY(0); }
         }
-        .sb-logo {
-          width: min(92vw, 520px);
-          height: auto;
+        .sb-logo-wrap {
           animation: sb_logo_in 900ms ease-out both;
+          margin-bottom: 20px;
+        }
+        .sb-logo-wrap .sb-logo-img {
+          width: 88px;
+          height: 88px;
         }
         @keyframes sb_progress {
           0% { width: 0%; }
@@ -81,7 +84,7 @@ const PreLoader = () => {
           50% { opacity: 0.9; }
         }
         .sb-word {
-          color: #f5f5f5;
+          color: #ffffff;
           font-family: 'Cormorant Garamond', 'Playfair Display', serif;
           font-weight: 500;
           font-size: clamp(28px, 4vw, 44px);
@@ -103,7 +106,7 @@ const PreLoader = () => {
           position: relative;
           height: 100%;
           width: 0%;
-          background: #f5f5f5;
+          background: #ffffff;
           overflow: hidden;
           animation: sb_progress 2400ms ease-in-out 200ms forwards;
         }
@@ -116,7 +119,7 @@ const PreLoader = () => {
         }
         .sb-sub {
           margin-top: 16px;
-          color: rgba(255, 255, 255, 0.4);
+          color: #ffffff;
           font-family: 'Inter', system-ui, sans-serif;
           font-size: 11px;
           letter-spacing: 0.35em;
@@ -124,13 +127,16 @@ const PreLoader = () => {
           padding-left: 0.35em;
         }
         @media (prefers-reduced-motion: reduce) {
-          .sb-logo, .sb-word, .sb-sub { animation: none !important; opacity: 1 !important; transform: none !important; }
+          .sb-logo-wrap, .sb-word, .sb-sub { animation: none !important; opacity: 1 !important; transform: none !important; }
           .sb-progress-bar { animation: none !important; width: 100%; }
           .sb-progress-bar::after { animation: none !important; opacity: 0; }
         }
       `}</style>
 
-      <BrandLogo className="sb-logo object-contain" />
+      <div className="sb-logo-wrap">
+        <BrandLogo className="sb-logo-img object-contain" />
+      </div>
+      <div className="sb-word">STREET BARBERS</div>
       <div className="sb-progress"><div className="sb-progress-bar" /></div>
       <div className="sb-sub">RHODES</div>
       <div
