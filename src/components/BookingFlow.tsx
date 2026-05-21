@@ -40,6 +40,14 @@ const generateSlots = (start: string, end: string): string[] => {
   return slots;
 };
 
+const toMin = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+};
+
+const rangesOverlap = (startA: number, durA: number, startB: number, durB: number) =>
+  startA < startB + durB && startB < startA + durA;
+
 const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
@@ -157,7 +165,7 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
   });
 
   // All barbers' booked slots for "any barber" mode
-  const { data: allBarbersSlots = [] } = useQuery<{ id: string; booked: { time: string }[] }[]>({
+  const { data: allBarbersSlots = [] } = useQuery<{ id: string; booked: { time: string; duration: number }[] }[]>({
     queryKey: ["all_barbers_slots", selectedDate, isAnyBarber, barbers.map(b => b.id).join(",")],
     queryFn: async () => {
       const results = await Promise.all(
@@ -167,6 +175,7 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
         id: b.id,
         booked: (results[i].data || []).map((s: any) => ({
           time: trimTime(s.booking_time),
+          duration: s.duration_at_booking ?? 30,
         })),
       }));
     },
@@ -200,17 +209,25 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
     }
   }, [step, selectedBarber?.id, selectedDate]);
 
-  // Build a Set of every 30-min slot that is occupied (accounting for service duration)
-  const toMin = (t: string) => {
-    const [h, m] = t.split(":").map(Number);
-    return h * 60 + m;
-  };
-  const fromMin = (n: number) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  const serviceDuration = selectedService?.duration_minutes ?? 30;
 
-  const occupiedSlots = new Set<string>();
-  bookedSlots.forEach((b) => {
-    occupiedSlots.add(b.booking_time);
-  });
+  const slotConflictsWithBookings = useCallback(
+    (slotTime: string, bookings: { time: string; duration?: number | null }[], duration = serviceDuration) => {
+      const slotStart = toMin(slotTime);
+      return bookings.some((b) =>
+        rangesOverlap(slotStart, duration, toMin(b.time), b.duration ?? 30)
+      );
+    },
+    [serviceDuration]
+  );
+
+  const isSlotOccupied = useCallback(
+    (slotTime: string) => slotConflictsWithBookings(slotTime, bookedSlots.map((b) => ({
+      time: b.booking_time,
+      duration: b.duration_at_booking,
+    }))),
+    [bookedSlots, slotConflictsWithBookings]
+  );
 
   const isDateBlocked = useCallback((dateStr: string) => {
     return blockedDates.some((bd) => {
@@ -315,10 +332,9 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
     // In "any barber" mode, pick the first barber with no conflict at this slot
     let barberForBooking = selectedBarber;
     if (isAnyBarber && allBarbersSlots.length > 0) {
-      const freeEntry = allBarbersSlots.find(({ booked }) => {
-        const occ = new Set(booked.map(b => b.time));
-        return !occ.has(selectedTime);
-      });
+      const freeEntry = allBarbersSlots.find(({ booked }) =>
+        !slotConflictsWithBookings(selectedTime, booked)
+      );
       if (freeEntry) barberForBooking = barbers.find(b => b.id === freeEntry.id) ?? selectedBarber;
     }
     setAssignedBarber(barberForBooking);
@@ -549,16 +565,15 @@ const BookingFlow = forwardRef<HTMLDivElement>((_, ref) => {
                         let unavailable = false;
 
                         if (isAnyBarber && allBarbersSlots.length > 0) {
-                          const anyFree = allBarbersSlots.some(({ booked }) => {
-                            const occ = new Set(booked.map(b => b.time));
-                            return !occ.has(t) && !isSlotBlocked(selectedDate, t);
-                          });
+                          const anyFree = allBarbersSlots.some(({ booked }) =>
+                            !slotConflictsWithBookings(t, booked) && !isSlotBlocked(selectedDate, t)
+                          );
                           unavailable = !anyFree;
                         } else {
-                          unavailable = occupiedSlots.has(t) || isSlotBlocked(selectedDate, t);
+                          unavailable = isSlotOccupied(t) || isSlotBlocked(selectedDate, t);
                         }
-                        // Block last slot if it would exceed working hours
-                        if (eff && eff.is_working && start + 30 > toMin(eff.end_time)) unavailable = true;
+                        // Block slots where the selected service would run past closing time
+                        if (eff && eff.is_working && start + serviceDuration > toMin(eff.end_time)) unavailable = true;
 
                         return (
                           <button

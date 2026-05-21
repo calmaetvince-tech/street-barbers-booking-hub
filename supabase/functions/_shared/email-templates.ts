@@ -17,8 +17,43 @@ const row = (label: string, value: string) => `
     <td style="padding:11px 0;border-bottom:1px solid #f0f0f0;font-size:14px;color:#111;font-weight:500;text-align:right;padding-left:24px;">${value}</td>
   </tr>`
 
-const mapsUrl = (address: string) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address + ', Rhodes, Greece')}`
+const mapsUrl = (address: string, locationName?: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [locationName, address, 'Rhodes, Greece'].filter(Boolean).join(', '),
+  )}`
+
+const phoneTel = (phone: string) => phone.replace(/\D/g, '')
+
+const phoneLink = (phone: string) => {
+  const tel = phoneTel(phone)
+  if (!tel) return phone || 'the shop'
+  return `<a href="tel:${tel}" style="color:#111;text-decoration:none;font-weight:600;">${phone}</a>`
+}
+
+const callShopNote = (
+  d: BookingEmailData,
+  action: 'cancel' | 'late' | 'questions',
+) => {
+  const shop = d.locationName || 'Street Barbers'
+  const phone = phoneLink(d.locationPhone)
+  if (action === 'late') {
+    return `Running late or need to cancel? Please call <strong style="color:#111;">${shop}</strong> at ${phone}.`
+  }
+  if (action === 'questions') {
+    return `Questions about your visit? Call <strong style="color:#111;">${shop}</strong> at ${phone}.`
+  }
+  return `Need to cancel or reschedule? Please call <strong style="color:#111;">${shop}</strong> at ${phone}.`
+}
+
+const locationDetailRows = (d: BookingEmailData, includePrice = true) => `
+  ${row('Service', d.serviceName)}
+  ${row('Barber', d.barberName)}
+  ${row('Date', d.date)}
+  ${row('Time', d.time)}
+  ${row('Location', d.locationName)}
+  ${row('Address', d.locationAddress)}
+  ${d.locationPhone ? row('Phone', d.locationPhone) : ''}
+  ${includePrice && d.servicePrice != null ? row('Price', `€${d.servicePrice}`) : ''}`
 
 const base = (headerLine: string, body: string) => `<!DOCTYPE html>
 <html lang="en">
@@ -70,13 +105,7 @@ export const confirmationEmailHtml = (d: BookingEmailData): string =>
     <tr>
       <td style="padding:28px 40px 8px;">
         <table width="100%" cellpadding="0" cellspacing="0">
-          ${row('Service', d.serviceName)}
-          ${row('Barber', d.barberName)}
-          ${row('Date', d.date)}
-          ${row('Time', d.time)}
-          ${row('Location', d.locationName)}
-          ${row('Address', d.locationAddress)}
-          ${d.servicePrice != null ? row('Price', `€${d.servicePrice}`) : ''}
+          ${locationDetailRows(d)}
         </table>
       </td>
     </tr>
@@ -84,7 +113,7 @@ export const confirmationEmailHtml = (d: BookingEmailData): string =>
     <!-- CTA -->
     <tr>
       <td style="padding:32px 40px;text-align:center;">
-        <a href="${mapsUrl(d.locationAddress)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:14px 36px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;">Get Directions</a>
+        <a href="${mapsUrl(d.locationAddress, d.locationName)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:14px 36px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;">Get Directions</a>
       </td>
     </tr>
 
@@ -92,7 +121,7 @@ export const confirmationEmailHtml = (d: BookingEmailData): string =>
     <tr>
       <td style="padding:20px 40px 28px;background:#fafafa;border-top:1px solid #eee;border-bottom:1px solid #eee;">
         <p style="margin:0;font-size:13px;color:#777;text-align:center;line-height:1.65;">
-          Need to cancel or reschedule? Reply to this email or call <strong style="color:#111;">${d.locationPhone}</strong>.
+          ${callShopNote(d, 'cancel')}
         </p>
       </td>
     </tr>
@@ -112,13 +141,7 @@ export const reminderEmailHtml = (d: BookingEmailData): string =>
     <tr>
       <td style="padding:28px 40px 8px;">
         <table width="100%" cellpadding="0" cellspacing="0">
-          ${row('Service', d.serviceName)}
-          ${row('Barber', d.barberName)}
-          ${row('Date', d.date)}
-          ${row('Time', d.time)}
-          ${row('Location', d.locationName)}
-          ${row('Address', d.locationAddress)}
-          ${d.servicePrice != null ? row('Price', `€${d.servicePrice}`) : ''}
+          ${locationDetailRows(d)}
         </table>
       </td>
     </tr>
@@ -126,15 +149,15 @@ export const reminderEmailHtml = (d: BookingEmailData): string =>
     <!-- CTA -->
     <tr>
       <td style="padding:32px 40px;text-align:center;">
-        <a href="${mapsUrl(d.locationAddress)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:14px 36px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;">Get Directions</a>
+        <a href="${mapsUrl(d.locationAddress, d.locationName)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:14px 36px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;">Get Directions</a>
       </td>
     </tr>
 
-    <!-- Running late note -->
+    <!-- Running late / cancel note -->
     <tr>
       <td style="padding:20px 40px 28px;background:#fafafa;border-top:1px solid #eee;border-bottom:1px solid #eee;">
         <p style="margin:0;font-size:13px;color:#777;text-align:center;line-height:1.65;">
-          Running late? Reply to this email or call <strong style="color:#111;">${d.locationPhone}</strong>.
+          ${callShopNote(d, 'late')}
         </p>
       </td>
     </tr>
@@ -165,7 +188,7 @@ export const reviewEmailHtml = (d: BookingEmailData, reviewUrl: string): string 
     <tr>
       <td style="padding:36px 40px 28px;text-align:center;border-bottom:1px solid #eee;">
         <h2 style="margin:0 0 10px;font-size:20px;color:#111;font-weight:600;letter-spacing:-0.01em;">Thanks for your visit, ${d.customerName}.</h2>
-        <p style="margin:0;font-size:14px;color:#666;line-height:1.65;">We hope you enjoyed your experience at Street Barbers. If you have a moment, we'd love to hear what you think.</p>
+        <p style="margin:0;font-size:14px;color:#666;line-height:1.65;">We hope you enjoyed your visit at <strong style="color:#111;">${d.locationName}</strong>. If you have a moment, we'd love to hear what you think.</p>
       </td>
     </tr>
 
@@ -173,9 +196,7 @@ export const reviewEmailHtml = (d: BookingEmailData, reviewUrl: string): string 
     <tr>
       <td style="padding:28px 40px 8px;">
         <table width="100%" cellpadding="0" cellspacing="0">
-          ${row('Service', d.serviceName)}
-          ${row('Barber', d.barberName)}
-          ${row('Date', d.date)}
+          ${locationDetailRows(d, false)}
         </table>
       </td>
     </tr>
@@ -192,7 +213,7 @@ export const reviewEmailHtml = (d: BookingEmailData, reviewUrl: string): string 
     <tr>
       <td style="padding:20px 40px 28px;background:#fafafa;border-top:1px solid #eee;border-bottom:1px solid #eee;">
         <p style="margin:0;font-size:13px;color:#777;text-align:center;line-height:1.65;">
-          See you next time. Questions? Call us at <strong style="color:#111;">${d.locationPhone}</strong>.
+          See you next time. ${callShopNote(d, 'questions')}
         </p>
       </td>
     </tr>
