@@ -1,4 +1,4 @@
-import { useRef, lazy, Suspense } from "react";
+import { useRef } from "react";
 import { motion } from "framer-motion";
 import HeroSection from "@/components/HeroSection";
 import ServicesSection from "@/components/ServicesSection";
@@ -8,8 +8,7 @@ import ContactSection from "@/components/ContactSection";
 import { Calendar } from "lucide-react";
 import heroCenterImage from "@/assets/hero-team-refined.jpg";
 import { ContainerScroll } from "@/components/ui/container-scroll-animation";
-
-const BarberPole3D = lazy(() => import("@/components/BarberPole3D"));
+import BrandLogo from "@/components/BrandLogo";
 
 const Index = () => {
   const bookingRef = useRef<HTMLDivElement>(null);
@@ -23,14 +22,9 @@ const Index = () => {
       {/* Navbar */}
       <nav className="fixed top-0 left-0 right-0 z-50 glass-card">
         <div className="container mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center">
-            <Suspense fallback={<div style={{ width: 32, height: 56, marginRight: 10 }} />}>
-              <div style={{ marginRight: 10 }}>
-                <BarberPole3D />
-              </div>
-            </Suspense>
-            <span className="text-[17px] sm:text-xl tracking-[0.18em] sm:tracking-widest text-foreground" style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 700 }}>STREET BARBERS</span>
-          </div>
+          <a href="#" className="flex items-center shrink-0" aria-label="Street Barbers home">
+            <BrandLogo className="h-8 sm:h-9 w-auto max-w-[140px] sm:max-w-[180px] object-contain object-left" />
+          </a>
           <div className="hidden md:flex items-center gap-8 font-body text-xs uppercase tracking-widest text-muted-foreground">
             <a href="#services" className="hover:text-foreground transition-colors">Services</a>
             <a href="#gallery" className="hover:text-foreground transition-colors">Gallery</a>

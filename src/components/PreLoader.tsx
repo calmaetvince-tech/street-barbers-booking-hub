@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BrandLogo from "@/components/BrandLogo";
 
 /** Runs on every full page load / reload (same animation). Not shown on in-app route changes. */
 const PreLoader = () => {
@@ -54,9 +55,18 @@ const PreLoader = () => {
       }}
     >
       <style>{`
+        @keyframes sb_logo_in {
+          0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
         @keyframes sb_word_in {
           0% { opacity: 0; letter-spacing: 0.6em; transform: translateY(4px); }
           100% { opacity: 1; letter-spacing: 0.4em; transform: translateY(0); }
+        }
+        .sb-logo {
+          width: min(92vw, 520px);
+          height: auto;
+          animation: sb_logo_in 900ms ease-out both;
         }
         @keyframes sb_progress {
           0% { width: 0%; }
@@ -114,13 +124,13 @@ const PreLoader = () => {
           padding-left: 0.35em;
         }
         @media (prefers-reduced-motion: reduce) {
-          .sb-word, .sb-sub { animation: none !important; opacity: 1 !important; transform: none !important; }
+          .sb-logo, .sb-word, .sb-sub { animation: none !important; opacity: 1 !important; transform: none !important; }
           .sb-progress-bar { animation: none !important; width: 100%; }
           .sb-progress-bar::after { animation: none !important; opacity: 0; }
         }
       `}</style>
 
-      <div className="sb-word">STREET BARBERS</div>
+      <BrandLogo className="sb-logo object-contain" />
       <div className="sb-progress"><div className="sb-progress-bar" /></div>
       <div className="sb-sub">RHODES</div>
       <div
