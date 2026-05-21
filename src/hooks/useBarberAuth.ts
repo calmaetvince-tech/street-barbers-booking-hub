@@ -20,7 +20,7 @@ export const useBarberAuth = () => {
       if (data) {
         setBarber(data);
       } else {
-        navigate("/barber/login");
+        setBarber(null);
       }
       setLoading(false);
     };
@@ -31,7 +31,6 @@ export const useBarberAuth = () => {
       } else {
         setBarber(null);
         setLoading(false);
-        navigate("/barber/login");
       }
     });
 
@@ -39,8 +38,8 @@ export const useBarberAuth = () => {
       if (session?.user) {
         checkBarber(session.user.id);
       } else {
+        setBarber(null);
         setLoading(false);
-        navigate("/barber/login");
       }
     });
 
@@ -49,7 +48,7 @@ export const useBarberAuth = () => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    navigate("/barber/login");
+    navigate("/barber");
   };
 
   return { loading, barber, signOut };

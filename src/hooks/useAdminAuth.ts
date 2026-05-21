@@ -18,7 +18,6 @@ export const useAdminAuth = () => {
       if (!session?.user) {
         setIsAdmin(false);
         setLoading(false);
-        navigate("/admin/login");
         return;
       }
 
@@ -34,7 +33,6 @@ export const useAdminAuth = () => {
         setIsAdmin(true);
       } else {
         setIsAdmin(false);
-        navigate("/admin/login");
       }
       setLoading(false);
     };
@@ -46,7 +44,6 @@ export const useAdminAuth = () => {
       if (event === "SIGNED_OUT" || !session?.user) {
         setIsAdmin(false);
         setLoading(false);
-        navigate("/admin/login");
         return;
       }
       if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
@@ -63,7 +60,7 @@ export const useAdminAuth = () => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    navigate("/admin/login");
+    navigate("/admin");
   };
 
   return { loading, isAdmin, signOut };

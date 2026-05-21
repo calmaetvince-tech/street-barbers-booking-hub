@@ -14,6 +14,8 @@ import { LogOut, Clock, Phone, User, Scissors, Plus, Trash2, Settings, KeyRound 
 import CalendarView from "@/components/admin/CalendarView";
 import CalendarScheduleManager from "@/components/admin/CalendarScheduleManager";
 import ChangePasswordDialog from "@/components/admin/ChangePasswordDialog";
+import StaffBrandHeader from "@/components/StaffBrandHeader";
+import BarberLogin from "@/pages/BarberLogin";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -500,10 +502,17 @@ const BarberDashboard = () => {
   };
 
   if (authLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center text-foreground">Loading...</div>;
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 p-4">
+        <StaffBrandHeader centered size="lg" subtitle="Barber Panel" />
+        <p className="text-white text-sm font-body">Loading...</p>
+      </div>
+    );
   }
 
-  if (!barber) return null;
+  if (!barber) {
+    return <BarberLogin />;
+  }
 
   // Pass only this barber so CalendarScheduleManager has no barber switcher in practice
   const barberList = [barber];
@@ -511,10 +520,7 @@ const BarberDashboard = () => {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border px-4 md:px-8 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl md:text-3xl tracking-wider">STREET BARBERS</h1>
-          <p className="text-muted-foreground text-xs font-body">{barber.name} · My Panel</p>
-        </div>
+        <StaffBrandHeader subtitle={`${barber.name} · My Panel`} />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm">

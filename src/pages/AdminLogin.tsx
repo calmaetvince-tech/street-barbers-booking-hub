@@ -3,8 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { toast } from "sonner";
+import StaffBrandHeader from "@/components/StaffBrandHeader";
 
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
@@ -45,10 +46,14 @@ const AdminLogin = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="font-display text-3xl tracking-wider">STREET BARBERS</CardTitle>
-          <p className="text-muted-foreground text-sm">Owner Dashboard</p>
-          <p className="text-muted-foreground text-xs mt-1">Owner: giohan@gmail.com</p>
+        <CardHeader className="text-center pb-2">
+          <StaffBrandHeader
+            centered
+            size="lg"
+            subtitle="Owner Dashboard"
+            className="mb-2"
+          />
+          <p className="text-white/80 text-xs font-body">Owner: giohan@gmail.com</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">

@@ -23,6 +23,8 @@ import CalendarView from "@/components/admin/CalendarView";
 import CalendarScheduleManager from "@/components/admin/CalendarScheduleManager";
 import TodayView from "@/components/admin/TodayView";
 import ChangePasswordDialog from "@/components/admin/ChangePasswordDialog";
+import StaffBrandHeader from "@/components/StaffBrandHeader";
+import AdminLogin from "@/pages/AdminLogin";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -268,17 +270,23 @@ const AdminDashboard = () => {
     ? barbers.filter((b) => b.location_id === form.location_id)
     : barbers;
 
-  if (authLoading || !isAdmin) {
-    return <div className="min-h-screen bg-background flex items-center justify-center text-foreground">Loading...</div>;
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-6 p-4">
+        <StaffBrandHeader centered size="lg" subtitle="Owner Dashboard" />
+        <p className="text-white text-sm font-body">Loading...</p>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return <AdminLogin />;
   }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border px-4 md:px-8 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl md:text-3xl tracking-wider">STREET BARBERS</h1>
-          <p className="text-muted-foreground text-xs font-body">Owner Dashboard</p>
-        </div>
+        <StaffBrandHeader subtitle="Owner Dashboard" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm">
