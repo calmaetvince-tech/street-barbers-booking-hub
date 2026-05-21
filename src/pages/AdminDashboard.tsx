@@ -108,7 +108,7 @@ const AdminDashboard = () => {
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [isAdmin]);
+  }, [isAdmin, authLoading]);
 
   const fetchAll = async () => {
     const [b, l, br, s, bd, bts] = await Promise.all([
